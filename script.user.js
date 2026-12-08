@@ -7,14 +7,14 @@
 // @name:ru              FileCrypt Авто-обход и дешифратор (Экстрактор ссылок) [2026]
 // @name:zh-CN           FileCrypt 自动绕过与解密器 (链接提取器) [2026]
 // @namespace            https://github.com/czrsd/filecrypt-link-unlocker
-// @version              2.0.0
-// @description          Extract original download links from Filecrypt containers. Copy links to JDownloader, export TXT, and manage mirrors or episodes in a clean interface.
-// @description:de       Extrahiert Original-Download-Links aus Filecrypt-Containern. Links für JDownloader kopieren, als TXT exportieren und Spiegel oder Folgen übersichtlich auswählen.
-// @description:fr       Extrait les liens de téléchargement des conteneurs Filecrypt. Copie pour JDownloader, export TXT et sélection des miroirs ou épisodes dans une interface claire.
-// @description:es       Extrae enlaces de descarga de contenedores Filecrypt. Copia para JDownloader, exportación TXT y selección de mirrors o episodios en una interfaz clara.
-// @description:it       Estrae i link di download dai contenitori Filecrypt. Copia per JDownloader, esportazione TXT e selezione di mirror o episodi in un’interfaccia semplice.
-// @description:ru       Извлекает ссылки на скачивание из контейнеров Filecrypt. Копирование для JDownloader, экспорт TXT и выбор зеркал или эпизодов в удобном интерфейсе.
-// @description:zh-CN    提取 Filecrypt 容器中的原始下载链接。通过简洁界面复制链接到 JDownloader、导出 TXT 并选择镜像或剧集。
+// @version              2.0.1
+// @description          Extract original download links from Filecrypt containers and remove intrusive ad banners and popups. Copy links to JDownloader, export TXT, and manage mirrors or episodes.
+// @description:de       Extrahiert Original-Download-Links aus Filecrypt-Containern und entfernt störende Werbebanner und Popups. Links für JDownloader kopieren, als TXT exportieren und Spiegel oder Folgen auswählen.
+// @description:fr       Extrait les liens de téléchargement des conteneurs Filecrypt et supprime les bannières et popups publicitaires. Copie pour JDownloader, export TXT et gestion des miroirs ou épisodes.
+// @description:es       Extrae enlaces de descarga de contenedores Filecrypt y elimina banners y ventanas emergentes publicitarias. Copia para JDownloader, exporta TXT y gestiona mirrors o episodios.
+// @description:it       Estrae i link di download dai contenitori Filecrypt e rimuove banner e popup pubblicitari. Copia per JDownloader, esporta TXT e gestisci mirror o episodi.
+// @description:ru       Извлекает ссылки на скачивание из контейнеров Filecrypt и убирает рекламные баннеры и всплывающие окна. Копирование для JDownloader, экспорт TXT и выбор зеркал или эпизодов.
+// @description:zh-CN    提取 Filecrypt 容器中的原始下载链接并移除广告横幅与弹窗。支持复制到 JDownloader、导出 TXT 以及选择镜像或剧集。
 // @author               Cursed
 // @match                https://*.filecrypt.cc/Container/*
 // @match                https://*.filecrypt.to/Container/*
@@ -25,6 +25,12 @@
 // @noframes
 // @run-at               document-start
 // @license              MIT
+// @compatible           chrome
+// @compatible           firefox 128+
+// @compatible           edge 116+
+// @compatible           opera 102+
+// @compatible           brave
+// @compatible           safari 17.4+
 // ==/UserScript==
 
 (() => {
@@ -582,6 +588,7 @@
         gap:6px;
         max-height:360px;
         overflow:auto;
+        padding-right:6px;
     }
     .links:not(:empty) { animation:appear .16s ease-out; }
     .loader { display:flex; justify-content:center; padding:18px; }
@@ -617,6 +624,7 @@
     .hosters button[aria-pressed=true] { background:#63b3ed20; border-color:#63b3ed70; }
     .hosters button[aria-pressed=mixed] { border-color:#63b3ed70; border-style:dashed; }
     .hosters img { width:16px; height:16px; object-fit:contain; }
+    .selection img { width:18px; height:18px; object-fit:contain; }
     .row a {
         font:12px/1.5 monospace;
         overflow-wrap:anywhere;
@@ -647,7 +655,14 @@
         border-radius:12px;
     }
     .toggle {
-        font-size:12px;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        padding:6px;
+        color:#fff;
+    }
+    .toggle svg {
+        display:block;
     }
     `;
 
@@ -683,6 +698,13 @@
         }
     }
 
+    const VERSION = '2.0.1';
+
+    const TOGGLE_ICONS = {
+        expand: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18M3 21h18M12 6.5v11M8.5 10l3.5-3.5L15.5 10M8.5 14l3.5 3.5L15.5 14"/></svg>',
+        collapse: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18M3 14h18M12 2v4.75M8.75 3.75L12 6.75l3.25-3.25M12 22v-4.75M8.75 20.25L12 17.25l3.25 3.25"/></svg>',
+    };
+
     function createPanel(document, { retry, diagnostics }) {
         CSS.registerProperty({ name: '--fc-border-angle', syntax: '<angle>', initialValue: '0deg', inherits: false });
 
@@ -693,7 +715,7 @@
         stylesheet.replaceSync(STYLE);
         root.adoptedStyleSheets = [stylesheet];
         root.innerHTML = `<section aria-label="FileCrypt Link Unlocker" tabindex="0">
-            <header><h3>Link Unlocker <span class="badge" hidden></span></h3><button class="toggle" type="button" aria-expanded="true">Collapse</button></header>
+            <header><h3>Link Unlocker <span class="badge" hidden></span></h3><button class="toggle" type="button" aria-expanded="true" aria-label="Collapse" title="Collapse"></button></header>
             <div class="body">
             <div class="actions"><button class="primary copy" type="button" hidden>Copy all links</button><button class="export" type="button" hidden>Export .txt</button></div>
             <div class="status" role="status" aria-live="polite">Waiting for Filecrypt…</div><div class="loader" role="progressbar" aria-label="Extracting links"><span class="spinner" aria-hidden="true"></span></div>
@@ -706,7 +728,7 @@
             <tr><th><kbd>Ctrl/⌘ + C</kbd></th><td>Copy selected</td></tr><tr><th><kbd>Ctrl/⌘ + S</kbd></th><td>Export TXT</td></tr>
             <tr><th><kbd>↑ / ↓</kbd>, <kbd>Home / End</kbd></th><td>Navigate link checkboxes</td></tr><tr><th><kbd>Space</kbd></th><td>Toggle focused checkbox</td></tr>
             </tbody></table></details>
-            <small class="credit">Made by <a href="https://github.com/czrsd" target="_blank" rel="noopener noreferrer">Cursed</a></small></div></div>
+            <small class="credit">v${VERSION} · Made by <a href="https://github.com/czrsd" target="_blank" rel="noopener noreferrer">Cursed</a></small></div></div>
         </section>`;
         const find = (selector) => root.querySelector(selector);
         let links = [];
@@ -727,9 +749,13 @@
             collapsed = localStorage.getItem(collapseKey) === 'true';
         } catch {}
         function applyCollapse() {
+            const label = collapsed ? 'Expand' : 'Collapse';
+            const toggle = find('.toggle');
             find('.body').hidden = collapsed;
-            find('.toggle').textContent = collapsed ? 'Expand' : 'Collapse';
-            find('.toggle').setAttribute('aria-expanded', String(!collapsed));
+            toggle.innerHTML = TOGGLE_ICONS[collapsed ? 'expand' : 'collapse'];
+            toggle.setAttribute('aria-label', label);
+            toggle.setAttribute('title', label);
+            toggle.setAttribute('aria-expanded', String(!collapsed));
         }
         applyCollapse();
         find('.toggle').onclick = () => {
@@ -786,9 +812,26 @@
                 group.button.title = `${count} of ${group.links.length} selected. Click to select this hoster only; Ctrl/⌘-click to add or remove it.`;
             }
         }
+        function createHostIcon(host, knownHosts, alt = '') {
+            const icon = document.createElement('img');
+            icon.alt = alt;
+            if (alt) icon.title = alt;
+            icon.hidden = true;
+            icon.referrerPolicy = 'no-referrer';
+            icon.decoding = 'async';
+            icon.onload = () => {
+                icon.hidden = false;
+            };
+            icon.onerror = () => icon.remove();
+            const existing = knownHosts.get(host)?.querySelector('img');
+            icon.src = existing?.currentSrc || existing?.src || `https://${host}/favicon.ico`;
+
+            return icon;
+        }
         function showHosters() {
             const container = find('.hosters');
             container.replaceChildren();
+            find('.selection img')?.remove();
             hosters = [];
             const knownHosts = new Map();
 
@@ -810,23 +853,17 @@
             }
             container.hidden = groups.size < 2;
 
+            if (groups.size === 1) {
+                const [host] = groups.keys();
+                find('.selection label').appendChild(createHostIcon(host, knownHosts, host));
+            }
+
             if (container.hidden) return;
 
             for (const [host, values] of groups) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                const icon = document.createElement('img');
-                icon.alt = '';
-                icon.hidden = true;
-                icon.referrerPolicy = 'no-referrer';
-                icon.decoding = 'async';
-                icon.onload = () => {
-                    icon.hidden = false;
-                };
-                icon.onerror = () => icon.remove();
-                const existing = knownHosts.get(host)?.querySelector('img');
-                icon.src = existing?.currentSrc || existing?.src || `https://${host}/favicon.ico`;
-                button.append(icon, `${host} (${values.length})`);
+                button.append(createHostIcon(host, knownHosts), `${host} (${values.length})`);
                 button.onclick = (event) => {
                     if (event.ctrlKey || event.metaKey) {
                         const remove = values.every((link) => selected.has(link));
@@ -942,6 +979,7 @@
             hosters = [];
             find('.hosters').replaceChildren();
             find('.hosters').hidden = true;
+            find('.selection img')?.remove();
             find('.selection').hidden = true;
             find('.links').replaceChildren();
             find('.unresolved').replaceChildren();
@@ -1048,7 +1086,131 @@
         return { host, place, reset, status, show, busy };
     }
 
-    const VERSION = '2.0.0';
+    const AD_CLEANERS = [
+        {
+            name: 'rapidgator',
+            selectors: ['div[class^="fiIItheadblockqueue"], div[class*=" fiIItheadblockqueue"]'],
+        },
+        {
+            name: 'ddownload',
+            config: 'DDownloadFCConfig',
+            selectors: ['#ddownload-banner', '#ddownload-rect'],
+            shadowSelectors: [
+                '[aria-labelledby="ddfc-title"]',
+                '.bn-logo[alt="DDownload"]',
+                '.rc-logo[alt="DDownload"]',
+                'img[src*="/ddownload/"]',
+            ],
+            storageKeys: ['ddfc_intro'],
+        },
+        {
+            name: 'duckier',
+            config: 'DuckierFCConfig',
+            selectors: ['#duckier-banner', '#duckier-rect', '[data-dk-slot]', 'link[data-dkfc-font]'],
+            shadowSelectors: [
+                '[aria-labelledby="dkfc-title"]',
+                '.sq[aria-label^="Duckier:"]',
+                '.bn-mark[alt="Duckier"]',
+                'img[src*="/duckier/"]',
+            ],
+            storageKeys: ['dkfc_intro', 'dkfc_gate'],
+        },
+    ];
+
+    function suppressAdStorage(keys, now = Date.now()) {
+        for (const key of keys) {
+            try {
+                const value = Number(localStorage.getItem(key));
+
+                if (!Number.isFinite(value) || now - value > 60000 || now < value) localStorage.setItem(key, String(now));
+            } catch {}
+        }
+    }
+
+    function configuredAdSelectors(scripts, configName) {
+        const selectors = [];
+
+        for (const script of scripts) {
+            if (!script.textContent.includes(configName)) continue;
+
+            for (const match of script.textContent.matchAll(/(?:["']?(?:bannerSlot|rectSlot)["']?\s*:\s*)(["'])([^"']+)\1/g))
+                selectors.push(match[2]);
+        }
+
+        return selectors;
+    }
+
+    function isAdWrapper(parent, slot, document) {
+        if (!parent || parent === document.body || parent === document.documentElement) return false;
+
+        if (!['DIV', 'LI'].includes(parent.tagName)) return false;
+
+        if (parent.matches('#page, .content, .box, .container, .window, .protection, .buttons, .placeholder')) return false;
+
+        return [...parent.childNodes].every(
+            (node) =>
+                node === slot ||
+                node.nodeType === 8 ||
+                (node.nodeType === 3 && !node.textContent.trim()) ||
+                (node.nodeType === 1 && ['SCRIPT', 'STYLE'].includes(node.tagName))
+        );
+    }
+
+    function removeAdElement(element, document) {
+        if (!element || element === document.body || element === document.documentElement || element.id === 'fc-link-unlocker') return;
+        const target = isAdWrapper(element.parentElement, element, document) ? element.parentElement : element;
+        target.remove();
+    }
+
+    function removeShadowAd(element, cleaner, document, observeRoot) {
+        const root = element.shadowRoot;
+
+        if (!root || !cleaner.shadowSelectors?.length) return false;
+
+        if (!cleaner.shadowSelectors.some((selector) => root.querySelector(selector))) return false;
+        const layer = root.querySelector('.layer');
+
+        if (layer) {
+            observeRoot?.(root);
+            element.style.setProperty('display', 'none', 'important');
+            layer.style.setProperty('display', 'none', 'important');
+
+            if (layer.classList.contains('is-open') && !layer.classList.contains('is-leaving'))
+                root.querySelector('.card.gate [data-act="continue"], .btn-quiet[data-act="close"], [data-act="close"]')?.click();
+
+            if (document.documentElement?.style.overflow === 'hidden') document.documentElement.style.overflow = '';
+
+            if (document.documentElement?.style.scrollbarGutter === 'stable') document.documentElement.style.scrollbarGutter = '';
+        } else removeAdElement(element, document);
+
+        return true;
+    }
+
+    function cleanAds(document, observeRoot) {
+        const scripts = document.querySelectorAll('script:not([src])');
+
+        for (const cleaner of AD_CLEANERS) {
+            if (cleaner.storageKeys?.length) suppressAdStorage(cleaner.storageKeys);
+            const selectors = [
+                ...(cleaner.selectors || []),
+                ...(cleaner.config ? configuredAdSelectors(scripts, cleaner.config) : []),
+            ];
+
+            for (const selector of selectors) {
+                try {
+                    for (const element of document.querySelectorAll(selector)) removeAdElement(element, document);
+                } catch {}
+            }
+        }
+
+        for (const element of document.querySelectorAll('div')) {
+            if (!element.shadowRoot || element.id === 'fc-link-unlocker') continue;
+
+            for (const cleaner of AD_CLEANERS) {
+                if (removeShadowAd(element, cleaner, document, observeRoot)) break;
+            }
+        }
+    }
 
     function start(document = globalThis.document) {
         if (document.getElementById('fc-link-unlocker')) return;
@@ -1057,6 +1219,13 @@
         let timer;
         let report = {};
         let page;
+        let observedRoots = new WeakSet();
+        const shadowObserver = new MutationObserver(() => cleanAds(document, observeRoot));
+        function observeRoot(root) {
+            if (observedRoots.has(root)) return;
+            observedRoots.add(root);
+            shadowObserver.observe(root, { attributes: true, attributeFilter: ['class'], subtree: true });
+        }
         const storage = {
             getItem: (key) => sessionStorage.getItem(key),
             setItem: (key, value) => sessionStorage.setItem(key, value),
@@ -1072,9 +1241,7 @@
         });
         async function update(force = false) {
             panel.place();
-
-            for (const banner of document.querySelectorAll('div[class^="fiIItheadblockqueue"], div[class*=" fiIItheadblockqueue"]'))
-                banner.remove();
+            cleanAds(document, observeRoot);
             page = readPage(document, location.href);
             const nextFingerprint =
                 page.fingerprint + (document.readyState === 'loading' && !page.payload && !page.cnlId ? ':loading' : '');
@@ -1154,14 +1321,17 @@
                 };
             }
         }
-        const observer = new MutationObserver(() => {
+        const observer = new MutationObserver((mutations) => {
+            if (mutations.some((mutation) => mutation.addedNodes.length)) cleanAds(document, observeRoot);
+
             if (timer) return;
             timer = setTimeout(() => {
                 timer = null;
                 update();
             }, 16);
         });
-        observer.observe(document.body, {
+        const rootTarget = document.documentElement || document.body;
+        observer.observe(rootTarget, {
             childList: true,
             subtree: true,
             attributes: true,
@@ -1174,12 +1344,14 @@
         window.addEventListener('pagehide', () => {
             controller?.abort();
             observer.disconnect();
+            shadowObserver.disconnect();
             clearTimeout(timer);
             timer = null;
         });
         window.addEventListener('pageshow', (event) => {
             if (!event.persisted) return;
-            observer.observe(document.body, {
+            observedRoots = new WeakSet();
+            observer.observe(rootTarget, {
                 childList: true,
                 subtree: true,
                 attributes: true,
