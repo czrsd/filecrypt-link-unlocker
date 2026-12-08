@@ -1,47 +1,45 @@
 # FileCrypt Auto-Bypass & Decrypter (Link Extractor)
 
-Extract original download links from supported Filecrypt containers directly in your browser. Copy the complete list into JDownloader, copy individual links, or export a TXT file.
+Extract original download links from Filecrypt containers directly in your browser while keeping ads and popups out of the way. Copy the extracted list straight into JDownloader or save it as a TXT file.
 
 ## Features
 
-* **Container link extraction:** Collects the original download links from supported Filecrypt containers into one list.
-* **Mirror and episode support:** Uses the selected mirror, season, or episode when Filecrypt provides the required data. Changing selections cancels stale work.
-* **Link management:** Copy all links or choose a subset with checkboxes. Select all, clear the selection, or Shift-click a range. The copy button shows the selected count, and TXT export uses the same selection. Individual copy buttons remain available. Exact duplicates are removed.
-* **Hoster selection:** When links span multiple hosters, click a hoster button to select its links. Ctrl/Command-click adds or removes hosters. Available icons are shown; favicons are requested directly from the hoster without a referrer.
-* **Flexible interface:** Uses the normal button area when available. Otherwise, the panel floats at the bottom with margins and scrolling. Collapse it when you need more space.
-* **Session caching:** Matching results are cached in the browser session for up to 30 minutes. Use Retry to refresh them.
-* **Fallback extraction:** Attempts supported individual Filecrypt link pages when bulk data is unavailable. Unresolved links remain available to open manually.
-* **Diagnostics:** Export a diagnostic report for troubleshooting. Nothing is submitted automatically.
-* **Banner removal:** Removes the known banner containers targeted by the script. Continue using your usual ad blocker for network filtering.
+* **Direct link extraction:** Pulls the original download URLs from supported Filecrypt containers into one panel. When bulk Click'n Load data is missing, it falls back to resolving individual Filecrypt link pages two at a time.
+* **Ad and popup removal:** Strips inline banners above the link table alongside ad boxes next to captchas. It also blocks fullscreen intro popups and Click'n Load gate modals from DDownload and Duckier as well as Rapidgator's `fiIItheadblockqueue*` banners, clearing any leftover page scroll lock. Keep your regular ad blocker running for network filtering.
+* **Hoster filtering:** Multi-host containers show filter buttons per hoster. Click a hoster to select its links alone (Ctrl/Command-click toggles it).
+* **Selection and export:** Pick links with checkboxes or Shift-click a range, then copy the selection or export it as TXT. Per-row **Copy** buttons plus **Select all** and **Clear** are built in while exact duplicate URLs are dropped.
+* **Mirror and episode tracking:** Updates automatically when you switch mirrors or pick a different season/episode. Outdated requests are cancelled so old links never mix into the list.
+* **Clean panel:** Renders inside Shadow DOM below Filecrypt's button row (or floats at the bottom when absent) and remembers whether you collapsed it.
+* **Session cache:** Caches extracted results in `sessionStorage` for 30 minutes per container and selection. Use **Retry** anytime to reload links.
+* **Sanitized diagnostics:** Export a JSON diagnostic report when troubleshooting. Nothing is sent automatically while sensitive data such as cookies or decryption keys is left out.
 
 ## Supported pages and filehosters
 
-Configured for HTTPS container pages on Filecrypt `.cc`, `.to`, and `.co`, including subdomains. Actual extraction depends on each page's available data; support for every container is not guaranteed.
+Configured for HTTPS container pages across Filecrypt (`.cc` / `.to` / `.co` including subdomains). Containers behind an unsolved captcha or DLC-only containers cannot be decrypted until unlocked.
 
-Extracted URLs can point to Rapidgator, Ddownload, Mega, Mediafire, Datanodes, Filekeeper, Fuckingfast, and other hosts. The script returns links supplied by Filecrypt; it does not unlock premium downloads or bypass filehost restrictions.
+Extracted links work with whatever filehoster the container uses (such as Rapidgator or DDownload). The script only decrypts URLs stored by Filecrypt without bypassing hoster speed limits or account rules.
 
 ## Keyboard shortcuts
 
-Shortcuts work throughout the Filecrypt page, including when the panel is collapsed. On macOS, use Command instead of Ctrl.
+Shortcuts work anywhere on the page even while the panel is collapsed (use Command instead of Ctrl on macOS):
 
-* **Ctrl + A:** Select all links, or clear the selection if all are selected.
+* **Ctrl + A:** Select all links (or clear the selection if everything is checked).
 * **Ctrl + Shift + A** or **Escape:** Clear the selection.
-* **Ctrl + C:** Copy selected links. Highlighted text keeps normal copy behavior.
+* **Ctrl + C:** Copy selected links without overriding highlighted page text.
 * **Ctrl + S:** Export selected links as TXT.
-* **Up / Down** and **Home / End** on a link checkbox: Move between checkboxes.
-* **Space:** Toggle the focused checkbox. **Tab / Shift + Tab:** Move between controls.
+* **Up / Down** or **Home / End** on a checkbox: Move focus between link checkboxes.
+* **Space:** Toggle the focused checkbox.
+* **Tab / Shift + Tab:** Move between controls.
 * **Shift-click:** Select or deselect a range of links.
 
-Shortcuts leave editable fields alone and use the current selection. Open **Keyboard shortcuts** beside **Export diagnostics** for a reminder.
+Text fields keep their normal shortcuts. Open **Keyboard shortcuts** inside the panel whenever you want a quick reminder.
 
 ## Installation
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Allow the extension to run userscripts if your browser requires it.
-3. Click **Install this script** and confirm in your extension.
-4. Open a Filecrypt container and complete any page prompts.
-
-If extraction fails, press **Retry**. Export diagnostics to include a report with your feedback. It includes browser and script versions but excludes cookies, IP addresses, container URLs, referrers, decrypted URLs, and encryption keys. Share the affected container URL separately if needed.
+1. Install [Violentmonkey](https://violentmonkey.github.io/) or [Tampermonkey](https://www.tampermonkey.net/).
+2. Allow the extension to run userscripts if your browser prompts you.
+3. Click **Install this script** and confirm in your userscript manager.
+4. Open a Filecrypt container and solve any captcha or password prompt on the page.
 
 ---
 
