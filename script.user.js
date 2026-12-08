@@ -1115,14 +1115,18 @@
             ],
             storageKeys: ['dkfc_intro', 'dkfc_gate'],
         },
+        {
+            name: 'popunder',
+            sessionKeys: ['fp'],
+        },
     ];
 
-    function suppressAdStorage(keys, now = Date.now()) {
+    function suppressAdStorage(keys, storage = localStorage, now = Date.now()) {
         for (const key of keys) {
             try {
-                const value = Number(localStorage.getItem(key));
+                const value = Number(storage.getItem(key));
 
-                if (!Number.isFinite(value) || now - value > 60000 || now < value) localStorage.setItem(key, String(now));
+                if (!Number.isFinite(value) || now - value > 60000 || now < value) storage.setItem(key, String(now));
             } catch {}
         }
     }
@@ -1190,7 +1194,9 @@
         const scripts = document.querySelectorAll('script:not([src])');
 
         for (const cleaner of AD_CLEANERS) {
-            if (cleaner.storageKeys?.length) suppressAdStorage(cleaner.storageKeys);
+            if (cleaner.storageKeys?.length) suppressAdStorage(cleaner.storageKeys, localStorage);
+
+            if (cleaner.sessionKeys?.length) suppressAdStorage(cleaner.sessionKeys, sessionStorage);
             const selectors = [
                 ...(cleaner.selectors || []),
                 ...(cleaner.config ? configuredAdSelectors(scripts, cleaner.config) : []),
@@ -1337,6 +1343,10 @@
             attributes: true,
             attributeFilter: ['onsubmit', 'onclick', 'value', 'selected'],
         });
+        const sessionKeys = AD_CLEANERS.flatMap((cleaner) => cleaner.sessionKeys || []);
+
+        if (sessionKeys.length)
+            document.addEventListener('mousedown', () => suppressAdStorage(sessionKeys, sessionStorage), true);
         document.addEventListener('change', () => update());
         document.addEventListener('DOMContentLoaded', () => update(), { once: true });
         window.addEventListener('popstate', () => update());
